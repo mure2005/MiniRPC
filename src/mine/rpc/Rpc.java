@@ -20,12 +20,14 @@ public class Rpc extends NotificationListenerService {
           String token = getSharedPreferences("c",0).getString("token","");
           if (token.length() == 0) status = "falta el token";
           else {
-            if ((g == null || g.dead || !g.token.equals(token)) && System.currentTimeMillis() > retry) {
+            boolean xbox = getSharedPreferences("c",0).getBoolean("xbox", false);
+            if ((g == null || g.dead || !g.token.equals(token) || g.xbox != xbox) && (System.currentTimeMillis() > retry || (g != null && g.xbox != xbox))) {
               if (g != null) g.close();
-              g = new Gateway(token); g.start(); last = null; retry = System.currentTimeMillis() + 30000;
+              g = new Gateway(token); g.xbox = xbox; g.start(); last = null; retry = System.currentTimeMillis() + 30000;
             }
             if (g != null && g.ready) {
-              JSONArray a = activity(); addImage(a); String now = a.toString();
+              JSONArray a = activity(); addImage(a);
+              if (g.xbox && a.length() > 0 && a.getJSONObject(0).getInt("type") == 0) a.getJSONObject(0).put("platform", "xbox"); String now = a.toString();
               if (!now.equals(last)) { g.presence(a); last = now; status = "enviado: " + now; }
               if (imgError != null) status = "enviado, pero sin imagen: " + imgError;
             }
@@ -87,10 +89,39 @@ public class Rpc extends NotificationListenerService {
     o.put("timestamps", new JSONObject().put("start", barStart).put("end", barStart + total));
   }
 
+  android.graphics.Bitmap customArt; String customKey; long customFail;
+  /** Carga la imagen del Custom RPC (archivo o enlace), la reduce y la recorta en cuadrado. */
+  void customImage(SharedPreferences p) {
+    imgKey = null; art = null;
+    String src = p.getString("csrc", null); if (src == null) return;
+    String key = "custom:" + p.getLong("cstamp", 0);
+    if (!key.equals(customKey)) {
+      if (System.currentTimeMillis() - customFail < 60000) return;
+      try {
+        java.io.InputStream in = src.equals("file") ? openFileInput("custom.img") : new java.net.URL(src).openStream();
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > 8000000) throw new java.io.IOException("pesa más de 8 MB"); }
+        in.close();
+        byte[] d = all.toByteArray();
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o);
+        o.inSampleSize = 1; while (Math.min(o.outWidth, o.outHeight) / o.inSampleSize > 512) o.inSampleSize *= 2;
+        o.inJustDecodeBounds = false;
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o);
+        if (b == null) throw new java.io.IOException("no es una imagen");
+        int side = Math.min(b.getWidth(), b.getHeight());
+        customArt = android.graphics.Bitmap.createBitmap(b, (b.getWidth() - side) / 2, (b.getHeight() - side) / 2, side, side);
+        customKey = key;
+      } catch (Exception e) { customFail = System.currentTimeMillis(); imgError = e.getMessage(); return; }
+    }
+    art = customArt; imgKey = key;
+  }
+
   JSONArray activity() throws Exception {
     SharedPreferences p = getSharedPreferences("c",0);
     if (p.getBoolean("custom", false)) {
-      imgKey = null;
+      customImage(p);
       String name = p.getString("cname", ""), l1 = p.getString("cdetails", ""), l2 = p.getString("cstate", "");
       JSONObject o = new JSONObject().put("name", name.length() == 0 ? "MiniRPC" : name).put("type", new int[]{0, 2, 3, 5}[p.getInt("cpos", 0)]);
       if (l1.length() > 0) o.put("details", l1);

@@ -38,9 +38,31 @@ public class Main extends Activity {
       SharedPreferences.Editor ed = p.edit().putInt("cpos", type.getSelectedItemPosition());
       for (int i = 0; i < 3; i++) ed.putString(keys[i], f[i].getText().toString().trim());
       ed.apply(); Toast.makeText(Main.this, "Guardado", 0).show(); }});
+    final EditText link = new EditText(this); link.setHint("Imagen por enlace https://..."); link.setSingleLine(); l.addView(link);
+    button(l, "Usar enlace", new View.OnClickListener(){ public void onClick(View v){
+      String u = link.getText().toString().trim();
+      if (!u.startsWith("https://")) { Toast.makeText(Main.this, "El enlace debe empezar por https://", 1).show(); return; }
+      p.edit().putString("csrc", u).putLong("cstamp", System.currentTimeMillis()).apply(); Toast.makeText(Main.this, "Guardado", 0).show(); }});
+    button(l, "Elegir imagen del móvil", new View.OnClickListener(){ public void onClick(View v){
+      try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 1); }
+      catch (Exception e) { Toast.makeText(Main.this, "No hay galería disponible", 1).show(); } }});
+    button(l, "Quitar imagen", new View.OnClickListener(){ public void onClick(View v){ p.edit().remove("csrc").apply(); }});
+    toggle(l, p, "xbox", "Spoof Xbox (experimental)");
+    ((Switch) l.getChildAt(l.getChildCount() - 1)).setChecked(p.getBoolean("xbox", false));
     final TextView s = new TextView(this); l.addView(s);
     h.post(new Runnable(){ public void run(){ s.setText("Estado: " + Rpc.status); h.postDelayed(this, 1000); }});
     ScrollView sc = new ScrollView(this); sc.addView(l); setContentView(sc);
+  }
+  protected void onActivityResult(int code, int result, Intent data) {
+    if (code != 1 || result != RESULT_OK || data == null) return;
+    try {
+      java.io.InputStream in = getContentResolver().openInputStream(data.getData());
+      java.io.OutputStream out = openFileOutput("custom.img", 0);
+      byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
+      in.close(); out.close();
+      getSharedPreferences("c",0).edit().putString("csrc", "file").putLong("cstamp", System.currentTimeMillis()).apply();
+      Toast.makeText(this, "Imagen guardada", 0).show();
+    } catch (Exception e) { Toast.makeText(this, "No pude leer la imagen", 1).show(); }
   }
   protected void onResume() {
     super.onResume();

@@ -3,7 +3,7 @@ import java.io.*; import java.security.SecureRandom; import javax.net.ssl.*; imp
 
 /** WebSocket mínimo para el gateway de Discord, sin librerías. */
 class Gateway extends Thread {
-  final String token; volatile boolean ready, dead;
+  final String token; volatile boolean ready, dead; boolean xbox;
   SSLSocket s; DataInputStream in; OutputStream out; Integer seq;
   final SecureRandom rnd = new SecureRandom();
   Gateway(String t) { token = t; }
@@ -64,7 +64,7 @@ class Gateway extends Thread {
       final long every = j.getJSONObject("d").getLong("heartbeat_interval");
       new Thread() { public void run() { try { while (!dead) { Thread.sleep(every); beat(); } } catch (Exception e) { Gateway.this.close(); } } }.start();
       send(2, new JSONObject().put("token", token).put("properties",
-        new JSONObject().put("os", "Android").put("browser", "Discord Android").put("device", "MiniRPC")));
+        new JSONObject().put("os", xbox ? "Xbox" : "Android").put("browser", xbox ? "Discord Embedded" : "Discord Android").put("device", "MiniRPC")));
     } else if (op == 1) beat();
     else if (op == 7 || op == 9) close();
     else if (op == 0 && "READY".equals(j.optString("t"))) { ready = true; Rpc.status = "conectado"; }
