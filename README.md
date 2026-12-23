@@ -37,3 +37,10 @@ Usar el token de tu cuenta en apps de terceros va contra las normas de Discord y
 <img width="447" height="197" alt="Captura de pantalla 2026-12-23 a las 11 07 34" src="https://github.com/user-attachments/assets/f1209ca3-af5d-4315-acb9-8414aedbd3c1" />
 <img width="452" height="190" alt="Captura de pantalla 2026-12-23 a las 11 05 50" src="https://github.com/user-attachments/assets/45f63a8b-d891-4661-8d4a-e95729f03a9e" />
 
+
+Custom RPC:
+
+<img width="1080" height="2400" alt="17952" src="https://github.com/user-attachments/assets/1f29a395-6b48-492e-9ce1-0c55aa46f926" />
+<img width="1080" height="2400" alt="17951" src="https://github.com/user-attachments/assets/99453113-2a36-4ddf-8250-fe04ae991815" />
+<img width="1080" height="2400" alt="17950" src="https://github.com/user-attachments/assets/38a436a4-047a-4617-ae62-3044f7d05c54" />
+
