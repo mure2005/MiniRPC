@@ -25,11 +25,13 @@ Usar el token de tu cuenta en apps de terceros va contra las normas de Discord y
 **El código del repo es el de la 0.9. El de la 0.10 está en MiniRPC-0.10-codigo.zip.**
 
 ## Pruebas de AppRPC (capturas echas desde un móvil moderno)
+
 <img width="1080" height="2400" alt="17861" src="https://github.com/user-attachments/assets/bab647e8-4ca4-4e9e-be19-2a0fbf973a26" />
 <img width="1080" height="2400" alt="17860" src="https://github.com/user-attachments/assets/ed4df534-799c-4fa7-b509-6cd72ecf77e1" />
 <img width="1080" height="2400" alt="17859" src="https://github.com/user-attachments/assets/da6f7c67-3398-47b7-94f4-2a6c85c68e7e" />
 
 **media RPC**
+
 <img width="466" height="204" alt="Captura de pantalla 2026-12-23 a las 11 08 34" src="https://github.com/user-attachments/assets/aabada97-4229-4c28-854d-badac04266e8" />
 <img width="447" height="197" alt="Captura de pantalla 2026-12-23 a las 11 07 34" src="https://github.com/user-attachments/assets/f1209ca3-af5d-4315-acb9-8414aedbd3c1" />
 <img width="452" height="190" alt="Captura de pantalla 2026-12-23 a las 11 05 50" src="https://github.com/user-attachments/assets/45f63a8b-d891-4661-8d4a-e95729f03a9e" />
