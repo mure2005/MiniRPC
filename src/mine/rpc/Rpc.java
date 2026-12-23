@@ -47,7 +47,8 @@ public class Rpc extends NotificationListenerService {
       if (a.length() == 0) text = "Esperando...";
       else {
         JSONObject o = a.getJSONObject(0);
-        title = (o.getInt("type") == 2 ? "Escuchando en " : "Jugando a ") + o.getString("name");
+        int kind = o.getInt("type");
+        title = (kind == 2 ? "Escuchando " : kind == 3 ? "Viendo " : kind == 5 ? "Compitiendo en " : "Jugando a ") + o.getString("name");
         text = o.optString("details", "Visible en Discord");
         if (o.has("state")) text += " · " + o.getString("state");
       }
@@ -67,7 +68,7 @@ public class Rpc extends NotificationListenerService {
   void addImage(JSONArray a) throws Exception {
     SharedPreferences p = getSharedPreferences("c",0);
     String id = p.getString("appid",""), hook = p.getString("hook","");
-    if (a.length() == 0 || id.length() == 0 || !hook.startsWith("https://")) return;
+    if (imgKey == null || a.length() == 0 || id.length() == 0 || !hook.startsWith("https://")) return;
     try {
       String asset = Images.get(this, imgKey, art, imgPkg);
       if (asset != null) { a.getJSONObject(0).put("application_id", id).put("assets", new JSONObject().put("large_image", asset)); imgError = null; }
@@ -88,6 +89,14 @@ public class Rpc extends NotificationListenerService {
 
   JSONArray activity() throws Exception {
     SharedPreferences p = getSharedPreferences("c",0);
+    if (p.getBoolean("custom", false)) {
+      imgKey = null;
+      String name = p.getString("cname", ""), l1 = p.getString("cdetails", ""), l2 = p.getString("cstate", "");
+      JSONObject o = new JSONObject().put("name", name.length() == 0 ? "MiniRPC" : name).put("type", new int[]{0, 2, 3, 5}[p.getInt("cpos", 0)]);
+      if (l1.length() > 0) o.put("details", l1);
+      if (l2.length() > 0) o.put("state", l2);
+      return new JSONArray().put(o);
+    }
     if (p.getBoolean("media", true)) {
       MediaSessionManager m = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
       for (MediaController c : m.getActiveSessions(new ComponentName(this, Rpc.class))) {
@@ -110,12 +119,18 @@ public class Rpc extends NotificationListenerService {
       long t = System.currentTimeMillis();
       UsageEvents ev = u.queryEvents(t - 3600000, t); UsageEvents.Event e = new UsageEvents.Event();
       while (ev.getNextEvent(e)) if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) app = e.getPackageName();
-      if (app != null && !app.equals(getPackageName()) && !app.contains("launcher") && !app.equals("com.android.systemui") && allowed("selApps", app))
+      if (app != null && !app.equals(getPackageName()) && (p.getBoolean("home", true) || !isHome(app)) && !app.equals("com.android.systemui") && allowed("selApps", app))
         { imgPkg = imgKey = app; art = null; }
-      if (app != null && !app.equals(getPackageName()) && !app.contains("launcher") && !app.equals("com.android.systemui") && allowed("selApps", app))
+      if (app != null && !app.equals(getPackageName()) && (p.getBoolean("home", true) || !isHome(app)) && !app.equals("com.android.systemui") && allowed("selApps", app))
         return new JSONArray().put(new JSONObject().put("name", label(app)).put("type", 0));
     }
     return new JSONArray();
+  }
+  boolean isHome(String pkg) {
+    Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+    for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(home, 0))
+      if (r.activityInfo.packageName.equals(pkg)) return true;
+    return false;
   }
   boolean allowed(String key, String pkg) {
     java.util.Set<String> s = getSharedPreferences("c",0).getStringSet(key, null);

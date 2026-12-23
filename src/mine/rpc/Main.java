@@ -24,6 +24,20 @@ public class Main extends Activity {
     toggle(l, p, "media", "Media RPC"); toggle(l, p, "apps", "App RPC"); toggle(l, p, "notif", "Notificación fija");
     button(l, "Elegir apps para Media RPC", choose(p, "selMedia"));
     button(l, "Elegir apps para App RPC", choose(p, "selApps"));
+    toggle(l, p, "home", "Mostrar pantalla de inicio");
+    Switch cu = new Switch(this); cu.setText("Custom RPC (manda sobre lo demás)"); cu.setChecked(p.getBoolean("custom", false));
+    cu.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton c, boolean on){ p.edit().putBoolean("custom", on).apply(); }});
+    l.addView(cu);
+    final Spinner type = new Spinner(this);
+    type.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Jugando", "Escuchando", "Viendo", "Compitiendo"}));
+    type.setSelection(p.getInt("cpos", 0)); l.addView(type);
+    final String[] keys = {"cname", "cdetails", "cstate"}, hints = {"Nombre (ej. a ser máquinas)", "Línea 1 (opcional)", "Línea 2 (opcional)"};
+    final EditText[] f = new EditText[3];
+    for (int i = 0; i < 3; i++) { f[i] = new EditText(this); f[i].setHint(hints[i]); f[i].setSingleLine(); f[i].setText(p.getString(keys[i], "")); l.addView(f[i]); }
+    button(l, "Guardar Custom RPC", new View.OnClickListener(){ public void onClick(View v){
+      SharedPreferences.Editor ed = p.edit().putInt("cpos", type.getSelectedItemPosition());
+      for (int i = 0; i < 3; i++) ed.putString(keys[i], f[i].getText().toString().trim());
+      ed.apply(); Toast.makeText(Main.this, "Guardado", 0).show(); }});
     final TextView s = new TextView(this); l.addView(s);
     h.post(new Runnable(){ public void run(){ s.setText("Estado: " + Rpc.status); h.postDelayed(this, 1000); }});
     ScrollView sc = new ScrollView(this); sc.addView(l); setContentView(sc);
