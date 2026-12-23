@@ -8,6 +8,7 @@ Inspirada en Kizzy y Kizzey; código escrito desde cero.
 - App RPC: app abierta con su icono
 - Selector de apps para cada modo
 - Notificación fija con el estado
+- custom RPC: un RPC customizado con lo que tú quieras, imágenes no disponibles por el momento
 
 ## Uso
 1. Instala el APK (pestaña Releases).
