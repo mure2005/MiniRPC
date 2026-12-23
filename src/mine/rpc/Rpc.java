@@ -1,0 +1,128 @@
+package mine.rpc;
+import android.app.usage.*; import android.content.*; import android.media.MediaMetadata; import android.media.session.*;
+import android.service.notification.NotificationListenerService; import android.service.notification.StatusBarNotification;
+import org.json.*;
+
+public class Rpc extends NotificationListenerService {
+  static volatile String status = "activa el acceso a notificaciones";
+  volatile boolean on; volatile Gateway g; Thread loop; String app;
+  public void onCreate() { super.onCreate(); Crash.install(this); start(); }
+  public void onListenerConnected() { start(); }
+  static volatile boolean running;
+  android.os.PowerManager.WakeLock cpu; android.net.wifi.WifiManager.WifiLock wifi;
+  synchronized void start() {
+    if (on) return; on = true; running = true; status = "arrancando...";
+    cpu = ((android.os.PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "minirpc"); cpu.acquire();
+    wifi = ((android.net.wifi.WifiManager) getSystemService(Context.WIFI_SERVICE)).createWifiLock("minirpc"); wifi.acquire();
+    loop = new Thread() { public void run() { String last = null; long retry = 0;
+      while (on && loop == this) {
+        try {
+          String token = getSharedPreferences("c",0).getString("token","");
+          if (token.length() == 0) status = "falta el token";
+          else {
+            if ((g == null || g.dead || !g.token.equals(token)) && System.currentTimeMillis() > retry) {
+              if (g != null) g.close();
+              g = new Gateway(token); g.start(); last = null; retry = System.currentTimeMillis() + 30000;
+            }
+            if (g != null && g.ready) {
+              JSONArray a = activity(); addImage(a); String now = a.toString();
+              if (!now.equals(last)) { g.presence(a); last = now; status = "enviado: " + now; }
+              if (imgError != null) status = "enviado, pero sin imagen: " + imgError;
+            }
+          }
+          if (on) notice();
+          Thread.sleep(5000);
+        } catch (Exception e) { status = "error: " + e; try { Thread.sleep(5000); } catch (InterruptedException x) { return; } }
+      } }};
+    loop.start();
+  }
+  public void onDestroy() { on = false; running = false; status = "servicio detenido";
+    if (cpu != null && cpu.isHeld()) cpu.release(); if (wifi != null && wifi.isHeld()) wifi.release(); stopForeground(true); if (g != null) g.close(); super.onDestroy(); }
+  String shown;
+  void notice() throws Exception {
+    if (!getSharedPreferences("c",0).getBoolean("notif", true)) { if (shown != null) { stopForeground(true); shown = null; } return; }
+    String title = "MiniRPC", text = "Sin conexión: " + status;
+    if (g != null && g.ready) {
+      JSONArray a = activity();
+      if (a.length() == 0) text = "Esperando...";
+      else {
+        JSONObject o = a.getJSONObject(0);
+        title = (o.getInt("type") == 2 ? "Escuchando en " : "Jugando a ") + o.getString("name");
+        text = o.optString("details", "Visible en Discord");
+        if (o.has("state")) text += " · " + o.getString("state");
+      }
+    }
+    String key = title + "\n" + text;
+    if (key.equals(shown)) return;
+    shown = key;
+    android.app.PendingIntent open = android.app.PendingIntent.getActivity(this, 0, new Intent(this, Main.class), 0);
+    startForeground(1, new android.app.Notification.Builder(this).setSmallIcon(android.R.drawable.ic_media_play)
+      .setContentTitle(title).setContentText(text).setContentIntent(open).setOngoing(true).setShowWhen(false)
+      .setPriority(android.app.Notification.PRIORITY_LOW).build());
+  }
+  public void onNotificationPosted(StatusBarNotification n) { start(); }
+  public void onNotificationRemoved(StatusBarNotification n) {}
+
+  android.graphics.Bitmap art; String imgPkg, imgKey, imgError;
+  void addImage(JSONArray a) throws Exception {
+    SharedPreferences p = getSharedPreferences("c",0);
+    String id = p.getString("appid",""), hook = p.getString("hook","");
+    if (a.length() == 0 || id.length() == 0 || !hook.startsWith("https://")) return;
+    try {
+      String asset = Images.get(this, imgKey, art, imgPkg);
+      if (asset != null) { a.getJSONObject(0).put("application_id", id).put("assets", new JSONObject().put("large_image", asset)); imgError = null; }
+    } catch (Exception e) { imgError = e.getMessage(); }
+  }
+
+  long barStart; String barKey;
+  void addBar(JSONObject o, PlaybackState s, MediaMetadata d, String song) throws Exception {
+    long total = d.getLong(MediaMetadata.METADATA_KEY_DURATION), pos = s.getPosition();
+    if (total <= 0 || pos < 0) return;
+    if (s.getLastPositionUpdateTime() > 0)
+      pos += (long) ((android.os.SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+    long start = System.currentTimeMillis() - Math.max(0, Math.min(pos, total));
+    // Solo se reenvía si cambia la canción o si se adelanta/atrasa de verdad.
+    if (!song.equals(barKey) || Math.abs(start - barStart) > 3000) { barKey = song; barStart = start; }
+    o.put("timestamps", new JSONObject().put("start", barStart).put("end", barStart + total));
+  }
+
+  JSONArray activity() throws Exception {
+    SharedPreferences p = getSharedPreferences("c",0);
+    if (p.getBoolean("media", true)) {
+      MediaSessionManager m = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+      for (MediaController c : m.getActiveSessions(new ComponentName(this, Rpc.class))) {
+        PlaybackState s = c.getPlaybackState(); MediaMetadata d = c.getMetadata();
+        if (!allowed("selMedia", c.getPackageName())) continue;
+        if (s == null || d == null || s.getState() != PlaybackState.STATE_PLAYING) continue;
+        CharSequence title = d.getText(MediaMetadata.METADATA_KEY_TITLE), artist = d.getText(MediaMetadata.METADATA_KEY_ARTIST);
+        if (title == null) continue;
+        JSONObject o = new JSONObject().put("name", label(c.getPackageName())).put("type", 2).put("details", title.toString());
+        if (artist != null) o.put("state", artist.toString());
+        imgPkg = c.getPackageName(); art = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+        if (art == null) art = d.getBitmap(MediaMetadata.METADATA_KEY_ART);
+        imgKey = art == null ? imgPkg : "art:" + title + "|" + artist;
+        addBar(o, s, d, title + "|" + artist);
+        return new JSONArray().put(o);
+      }
+    }
+    if (p.getBoolean("apps", true)) {
+      UsageStatsManager u = (UsageStatsManager) getSystemService("usagestats");
+      long t = System.currentTimeMillis();
+      UsageEvents ev = u.queryEvents(t - 3600000, t); UsageEvents.Event e = new UsageEvents.Event();
+      while (ev.getNextEvent(e)) if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) app = e.getPackageName();
+      if (app != null && !app.equals(getPackageName()) && !app.contains("launcher") && !app.equals("com.android.systemui") && allowed("selApps", app))
+        { imgPkg = imgKey = app; art = null; }
+      if (app != null && !app.equals(getPackageName()) && !app.contains("launcher") && !app.equals("com.android.systemui") && allowed("selApps", app))
+        return new JSONArray().put(new JSONObject().put("name", label(app)).put("type", 0));
+    }
+    return new JSONArray();
+  }
+  boolean allowed(String key, String pkg) {
+    java.util.Set<String> s = getSharedPreferences("c",0).getStringSet(key, null);
+    return s == null || s.isEmpty() || s.contains(pkg);
+  }
+  String label(String pkg) {
+    try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString(); }
+    catch (Exception e) { return pkg; }
+  }
+}
