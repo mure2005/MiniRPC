@@ -20,3 +20,7 @@ Paquetes: `android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign defau
 
 ## Aviso
 Usar el token de tu cuenta en apps de terceros va contra las normas de Discord y puede acabar en sanción. Úsala bajo tu responsabilidad. Nunca compartas tu token ni tu webhook.
+
+## Otro aviso
+
+**El código del repo es el de la 0.9. El de la 0.10 está en MiniRPC-0.10-codigo.zip.**
