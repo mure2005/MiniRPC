@@ -16,6 +16,16 @@ Inspirada en Kizzy y Kizzey; código escrito desde cero.
 3. Da acceso a notificaciones y a datos de uso.
 4. Para imágenes (opcional): URL de un webhook privado y un Application ID.
 
+## ¿La web de Discord no carga al iniciar sesión? (Android 5.x)
+Usa [PROJECT:Legacy (PLE)](https://github.com/Basket5125/ProjectLegacy), un proyecto de terceros que añade HTTPS moderno a Android antiguo. **TLSFix necesita root.**
+
+1. Descarga PLE desde sus Releases, instálalo y sigue su configuración.
+2. En **Browse**, instala **TLSFix** (Modern HTTPS for selected apps) y actívalo.
+3. Selecciona **WebView del sistema** y **Chrome**.
+4. Vuelve a MiniRPC y prueba a iniciar sesión.
+
+> ⚠️ PLE instala su propio certificado en el móvil, y TLSFix intermedia las conexiones de las apps que elijas (incluida la del inicio de sesión). Instálalo solo si confías en el proyecto, y desactívalo cuando no lo necesites. Si prefieres no usarlo, puedes pegar el token a mano.
+
 ## Compilar (Ubuntu)
 Paquetes: `android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign default-jdk-headless`. Luego: `bash build.sh`
 
