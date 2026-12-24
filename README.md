@@ -45,4 +45,4 @@ Custom RPC:
 <img width="1080" height="2400" alt="17950" src="https://github.com/user-attachments/assets/38a436a4-047a-4617-ae62-3044f7d05c54" />
 
 
-> nota: si discord os inhabilita la cuenta y os pide reestablecer la contraseña, restablezcan, saquen su token, pero antes de usar mi app, pongan vuestro estado en conectado (es decir el verde, el que se llama en línea), si al hacer esto ya no os ocurre, es porque mi app por defecto pone el estado en línea y al tener yo no molestar me obligaron a cambiar de contraseña
+> nota: si discord os inhabilita la cuenta y os pide reestablecer la contraseña, restablezcan, saquen su token, pero antes de usar mi app, pongan vuestro estado en conectado (es decir el verde, el que se llama en línea), si al hacer esto ya no os ocurre, es porque mi app por defecto pone el estado en línea y al tener yo no molestar me obligaron a cambiar de contraseña, cuando terminen de usar la app, pueden volver a usar el estado que usan habitualmente (sea no molestar, ausente o invisible)
