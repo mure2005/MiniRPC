@@ -15,6 +15,7 @@ public class Main extends Activity {
     LinearLayout l = new LinearLayout(this); l.setOrientation(1); l.setPadding(40,40,40,40);
     final EditText t = new EditText(this); t.setHint("Token de Discord"); t.setSingleLine(); t.setInputType(129); t.setText(p.getString("token",""));
     l.addView(t);
+    button(l, "Iniciar sesión con Discord (web)", new View.OnClickListener(){ public void onClick(View v){ startActivityForResult(new Intent(Main.this, Login.class), 2); }});
     final EditText hook = new EditText(this); hook.setHint("URL del webhook (imágenes)"); hook.setSingleLine(); hook.setInputType(129); hook.setText(p.getString("hook","")); l.addView(hook);
     final EditText appid = new EditText(this); appid.setHint("Application ID (imágenes)"); appid.setSingleLine(); appid.setInputType(2); appid.setText(p.getString("appid","")); l.addView(appid);
     button(l, "1. Guardar datos", new View.OnClickListener(){ public void onClick(View v){
@@ -54,6 +55,7 @@ public class Main extends Activity {
     ScrollView sc = new ScrollView(this); sc.addView(l); setContentView(sc);
   }
   protected void onActivityResult(int code, int result, Intent data) {
+    if (code == 2 && result == RESULT_OK) { recreate(); return; }
     if (code != 1 || result != RESULT_OK || data == null) return;
     try {
       java.io.InputStream in = getContentResolver().openInputStream(data.getData());
